@@ -2,8 +2,10 @@
 // fixed ids, the Enki Browser name in Chromium's UI, and the first-run defaults.
 import { createHash, createPublicKey } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { readPak, rebrandLocaleFiles, rebrandLocales, writePak } from "./rebrand.mjs";
@@ -25,14 +27,52 @@ export function hash(file) {
   return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Downloads a pinned file into `file` via a `.part` file, so a download that breaks off never
+ * leaves a half file under the real name. Retries up to 5 times, with a growing wait, on network
+ * errors (fetch failed, other side closed, ECONNRESET and the like), HTTP 408/429/5xx, and a body
+ * shorter than its Content-Length. Other HTTP errors fail at once. The macOS builds on PRs #124 and
+ * #125 failed this way while downloading from GitHub releases.
+ */
+async function downloadWithRetry(name, url, file) {
+  const part = `${file}.part`;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    let wait = attempt * 2000;
+    try {
+      console.log(`  downloading ${name} from ${url}${attempt > 1 ? ` (attempt ${attempt}/5)` : ""}`);
+      const res = await fetch(url, { redirect: "follow" });
+      if (!res.ok) {
+        const err = new Error(`${name}: HTTP ${res.status} for ${url}`);
+        if (res.status !== 408 && res.status !== 429 && res.status < 500) throw Object.assign(err, { fatal: true });
+        const retryAfter = Number(res.headers.get("retry-after")) * 1000;
+        if (retryAfter > 0) wait = Math.min(retryAfter, 30000);
+        throw err;
+      }
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+      const expected = Number(res.headers.get("content-length"));
+      if (expected && !res.headers.get("content-encoding") && statSync(part).size !== expected) {
+        throw new Error(`${name}: got ${statSync(part).size} of ${expected} bytes`);
+      }
+      renameSync(part, file);
+      return;
+    } catch (err) {
+      rmSync(part, { force: true });
+      if (err.fatal || attempt === 5) throw err;
+      // A network error says "fetch failed"; its cause has the socket error ("other side closed").
+      const why = err.cause?.message ?? err.cause?.code ?? err.message;
+      console.log(`  ${name}: download failed (${why}); retrying in ${wait / 1000}s`);
+      await sleep(wait);
+    }
+  }
+}
+
 export async function fetchPinned({ name, url, sha256 }) {
   mkdirSync(cache, { recursive: true });
   const file = path.join(cache, path.basename(new URL(url).pathname));
   if (!existsSync(file) || hash(file) !== sha256) {
-    console.log(`  downloading ${name} from ${url}`);
-    const res = await fetch(url, { redirect: "follow" });
-    if (!res.ok) throw new Error(`${name}: HTTP ${res.status} for ${url}`);
-    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    await downloadWithRetry(name, url, file);
   } else {
     console.log(`  ${name}: using cached ${path.basename(file)}`);
   }
