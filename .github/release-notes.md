@@ -1,14 +1,12 @@
 Early alpha. Read *Known gaps* in the README first.
 
-**New in 0.8.15: mute tabs with one click, "Always allow" for sites Enki opens, and Enki Home that stays with its window.** Click the speaker icon on a tab that is playing sound to mute it, and click again to unmute. Before, that click only switched to the tab, and muting meant right-click → *Mute site*.
+**New in 0.8.16: Live Voice Chat (Beta), and Enki no longer takes over your image files.** You can now talk to Enki's AI out loud. Live Voice is optional and off until you set it up: connect it to OpenAI Realtime, click *Test connection*, then *Save*. *Start voice* only turns on after a successful test and save, and anything Enki does from voice still goes through the same Act safety confirmations as typed requests. Live Voice is marked Beta.
 
-When Enki's AI (Act mode) wants to go to another website, the confirm card now has an *Always allow {site}* box. Tick it and click *Allow*, and Enki goes to that exact site (for example `www.reddit.com`, not all of reddit.com) without asking next time. It only covers plain "go to" and "open new tab" steps. It never applies to clicks, forms, sending, downloads, account pages, passwords or payments. Enki never offers the box for addresses on your computer or local network, plain-HTTP sites, private windows, or steps a web page asked for. The box starts unticked every time, and the site is saved only if the tab really lands there. See and remove saved sites in Settings → *Allowed sites*. Shields *Burn*, *Shred* and burn-when-the-browser-closes also clear the whole list.
+On Windows and macOS, installing Enki no longer registers it as the app for SVG and other image file types, so double-clicking an image opens it in your usual viewer again.
 
-If you drag a tab with Enki Home into a new window, *Ask Enki* now opens the side panel in that new window and works on its tabs, instead of going back to the window the tab came from.
+Enki Shield is now version 1.2.11.
 
-The built-in Enki extension is now version 0.3.9, and Enki Shield is 1.2.10, which carry these changes.
-
-**Since 0.8.14:** Linux builds, and signed auto-update for Windows, work as in 0.8.14: Windows installs on 0.8.11 or later update to 0.8.15 on their own.
+**Updates:** Linux builds, and signed auto-update for Windows, work as before: Windows installs on 0.8.11 or later update to 0.8.16 on their own.
 
 **Private windows:** Private windows don't block ads or trackers unless you allow uBlock Origin Lite in Incognito. To turn it on, go to the extensions page, open uBlock Origin Lite's *Details*, and switch on *Allow in Incognito*. While Enki AI setup is still pending, the side panel also offers *Open uBlock settings* as a shortcut.
 
